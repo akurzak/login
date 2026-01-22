@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Year's Resolution Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', serif;
+            background-color: #ffffff;
+            color: #000000;
+            padding: 20px;
+            min-width: 320px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .mode-toggle {
+            position: absolute;
+            top: 0;
+            right: 0;
+            border: 1px solid #000000;
+            background: #ffffff;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-family: 'Times New Roman', serif;
+            font-size: 16px;
+        }
+
+        .mode-toggle:hover {
+            opacity: 0.8;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 40px;
+            margin-top: 40px;
+        }
+
+        .header-input {
+            width: 100%;
+            font-size: 32px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 40px;
+            margin-top: 40px;
+            border: 1px solid #000000;
+            font-family: 'Times New Roman', serif;
+            padding: 4px;
+        }
+
+        .subsection {
+            border-top: 1px solid #000000;
+            padding-top: 20px;
+            margin-bottom: 40px;
+            contain: layout style;
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .subsection-input {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            border: 1px solid #000000;
+            font-family: 'Times New Roman', serif;
+            padding: 4px;
+            width: 100%;
+        }
+
+        .delete-btn {
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 16px;
+            background: none;
+            border: none;
+            font-family: 'Times New Roman', serif;
+            margin-left: 10px;
+        }
+
+        .delete-btn:hover {
+            opacity: 0.7;
+        }
+
+        .add-btn {
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 16px;
+            background: none;
+            border: none;
+            font-family: 'Times New Roman', serif;
+            margin-top: 12px;
+            display: inline-block;
+        }
+
+        .add-btn:hover {
+            opacity: 0.7;
+        }
+
+        .objectives-container {
+            margin-left: 20px;
+        }
+
+        .objective {
+            margin-bottom: 20px;
+        }
+
+        h3 {
+            font-size: 18px;
+            font-weight: normal;
+            margin-bottom: 12px;
+        }
+
+        .objective-textarea {
+            font-size: 18px;
+            font-family: 'Times New Roman', serif;
+            border: 1px solid #000000;
+            padding: 4px;
+            width: 100%;
+            resize: vertical;
+            min-height: 30px;
+        }
+
+        .milestones-container {
+            margin-left: 40px;
+        }
+
+        .milestone {
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        .milestone-date {
+            font-style: italic;
+        }
+
+        .milestone-input {
+            font-size: 16px;
+            font-family: 'Times New Roman', serif;
+            border: 1px solid #000000;
+            padding: 4px;
+            margin-right: 8px;
+        }
+
+        .milestone-date-input {
+            font-size: 16px;
+            font-family: 'Times New Roman', serif;
+            border: 1px solid #000000;
+            padding: 4px;
+            margin-right: 8px;
+        }
+
+        .empty-state {
+            font-size: 16px;
+            font-style: italic;
+            color: #000000;
+        }
+
+        .subsection-header {
+            display: flex;
+            align-items: center;
+        }
+
+        .objective-header {
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .milestone-edit {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 768px) {
+            h1, .header-input {
+                font-size: 28.8px;
+            }
+
+            h2, .subsection-input {
+                font-size: 21.6px;
+            }
+
+            h3, .objective-textarea {
+                font-size: 16.2px;
+            }
+
+            .milestone, .milestone-input, .milestone-date-input {
+                font-size: 14.4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="mode-toggle" id="modeToggle">Edit Mode</button>
+        <div id="app"></div>
+    </div>
+
+    <script>
+        const App = (() => {
+            const STORAGE_KEY = 'resolution-tracker-data';
+            const DEBOUNCE_MS = 500;
+
+            const defaultData = {
+                header: "2025 New Year's Resolutions",
+                subsections: [
+                    {
+                        id: crypto.randomUUID(),
+                        name: "Fitness",
+                        objectives: [
+                            {
+                                id: crypto.randomUUID(),
+                                description: "Example objective",
+                                milestones: [
+                                    {
+                                        id: crypto.randomUUID(),
+                                        description: "First milestone",
+                                        date: "2025-06-30"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        id: crypto.randomUUID(),
+                        name: "Skills",
+                        objectives: []
+                    },
+                    {
+                        id: crypto.randomUUID(),
+                        name: "Work",
+                        objectives: []
+                    }
+                ]
+            };
+
+            let state = {
+                data: null,
+                isEditMode: false
+            };
+
+            let saveTimeout = null;
+
+            function loadData() {
+                try {
+                    const stored = localStorage.getItem(STORAGE_KEY);
+                    if (stored) {
+                        const parsed = JSON.parse(stored);
+                        if (validateData(parsed)) {
+                            return parsed;
+                        }
+                    }
+                } catch (e) {
+                    // Silent fail, use default
+                }
+                return JSON.parse(JSON.stringify(defaultData));
+            }
+
+            function validateData(data) {
+                if (!data || !data.header || !Array.isArray(data.subsections)) {
+                    return false;
+                }
+                return true;
+            }
+
+            function saveData() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+                } catch (e) {
+                    // Silent fail (QuotaExceededError or disabled localStorage)
+                }
+            }
+
+            function debouncedSave() {
+                if (saveTimeout) {
+                    clearTimeout(saveTimeout);
+                }
+                saveTimeout = setTimeout(saveData, DEBOUNCE_MS);
+            }
+
+            function formatDate(dateString) {
+                const date = new Date(dateString + 'T00:00:00');
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                               'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+            }
+
+            function getTodayDate() {
+                const today = new Date();
+                const year = today.getFullYear();
+                const month = String(today.getMonth() + 1).padStart(2, '0');
+                const day = String(today.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            function addSubsection() {
+                state.data.subsections.push({
+                    id: crypto.randomUUID(),
+                    name: "New Subsection",
+                    objectives: []
+                });
+                debouncedSave();
+                render();
+            }
+
+            function deleteSubsection(subsectionId) {
+                state.data.subsections = state.data.subsections.filter(
+                    s => s.id !== subsectionId
+                );
+                debouncedSave();
+                render();
+            }
+
+            function addObjective(subsectionId) {
+                const subsection = state.data.subsections.find(s => s.id === subsectionId);
+                if (subsection) {
+                    subsection.objectives.push({
+                        id: crypto.randomUUID(),
+                        description: "New Objective",
+                        milestones: []
+                    });
+                    debouncedSave();
+                    render();
+                }
+            }
+
+            function deleteObjective(subsectionId, objectiveId) {
+                const subsection = state.data.subsections.find(s => s.id === subsectionId);
+                if (subsection) {
+                    subsection.objectives = subsection.objectives.filter(
+                        o => o.id !== objectiveId
+                    );
+                    debouncedSave();
+                    render();
+                }
+            }
+
+            function addMilestone(subsectionId, objectiveId) {
+                const subsection = state.data.subsections.find(s => s.id === subsectionId);
+                if (subsection) {
+                    const objective = subsection.objectives.find(o => o.id === objectiveId);
+                    if (objective) {
+                        objective.milestones.push({
+                            id: crypto.randomUUID(),
+                            description: "New Milestone",
+                            date: getTodayDate()
+                        });
+                        debouncedSave();
+                        render();
+                    }
+                }
+            }
+
+            function deleteMilestone(subsectionId, objectiveId, milestoneId) {
+                const subsection = state.data.subsections.find(s => s.id === subsectionId);
+                if (subsection) {
+                    const objective = subsection.objectives.find(o => o.id === objectiveId);
+                    if (objective) {
+                        objective.milestones = objective.milestones.filter(
+                            m => m.id !== milestoneId
+                        );
+                        debouncedSave();
+                        render();
+                    }
+                }
+            }
+
+            function updateHeader(value) {
+                state.data.header = value;
+                debouncedSave();
+            }
+
+            function updateSubsectionName(subsectionId, value) {
+                const subsection = state.data.subsections.find(s => s.id === subsectionId);
+                if (subsection) {
+                    subsection.name = value;
+                    debouncedSave();
+                }
+            }
+
+            function updateObjectiveDescription(subsectionId, objectiveId, value) {
+                const subsection = state.data.subsections.find(s => s.id === subsectionId);
+                if (subsection) {
+                    const objective = subsection.objectives.find(o => o.id === objectiveId);
+                    if (objective) {
+                        objective.description = value;
+                        debouncedSave();
+                    }
+                }
+            }
+
+            function updateMilestone(subsectionId, objectiveId, milestoneId, field, value) {
+                const subsection = state.data.subsections.find(s => s.id === subsectionId);
+                if (subsection) {
+                    const objective = subsection.objectives.find(o => o.id === objectiveId);
+                    if (objective) {
+                        const milestone = objective.milestones.find(m => m.id === milestoneId);
+                        if (milestone) {
+                            milestone[field] = value;
+                            debouncedSave();
+                        }
+                    }
+                }
+            }
+
+            function toggleMode() {
+                state.isEditMode = !state.isEditMode;
+                const btn = document.getElementById('modeToggle');
+                btn.textContent = state.isEditMode ? 'View Mode' : 'Edit Mode';
+                if (!state.isEditMode) {
+                    saveData();
+                }
+                render();
+            }
+
+            function renderViewMode() {
+                const fragment = document.createDocumentFragment();
+
+                const header = document.createElement('h1');
+                header.textContent = state.data.header;
+                fragment.appendChild(header);
+
+                if (state.data.subsections.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty-state';
+                    empty.textContent = 'Click Edit Mode to add subsections';
+                    fragment.appendChild(empty);
+                    return fragment;
+                }
+
+                state.data.subsections.forEach(subsection => {
+                    const sectionEl = document.createElement('section');
+                    sectionEl.className = 'subsection';
+
+                    const sectionName = document.createElement('h2');
+                    sectionName.textContent = subsection.name;
+                    sectionEl.appendChild(sectionName);
+
+                    const objectivesContainer = document.createElement('div');
+                    objectivesContainer.className = 'objectives-container';
+
+                    if (subsection.objectives.length === 0) {
+                        const empty = document.createElement('div');
+                        empty.className = 'empty-state';
+                        empty.textContent = 'No objectives yet';
+                        objectivesContainer.appendChild(empty);
+                    } else {
+                        subsection.objectives.forEach(objective => {
+                            const objDiv = document.createElement('div');
+                            objDiv.className = 'objective';
+
+                            const objDesc = document.createElement('h3');
+                            objDesc.textContent = objective.description;
+                            objDiv.appendChild(objDesc);
+
+                            const milestonesContainer = document.createElement('div');
+                            milestonesContainer.className = 'milestones-container';
+
+                            objective.milestones.forEach(milestone => {
+                                const milestoneDiv = document.createElement('div');
+                                milestoneDiv.className = 'milestone';
+                                milestoneDiv.innerHTML = `${milestone.description} — <span class="milestone-date">${formatDate(milestone.date)}</span>`;
+                                milestonesContainer.appendChild(milestoneDiv);
+                            });
+
+                            objDiv.appendChild(milestonesContainer);
+                            objectivesContainer.appendChild(objDiv);
+                        });
+                    }
+
+                    sectionEl.appendChild(objectivesContainer);
+                    fragment.appendChild(sectionEl);
+                });
+
+                return fragment;
+            }
+
+            function renderEditMode() {
+                const fragment = document.createDocumentFragment();
+
+                const headerInput = document.createElement('input');
+                headerInput.type = 'text';
+                headerInput.className = 'header-input';
+                headerInput.value = state.data.header;
+                headerInput.addEventListener('input', (e) => updateHeader(e.target.value));
+                headerInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') e.target.blur();
+                });
+                fragment.appendChild(headerInput);
+
+                state.data.subsections.forEach(subsection => {
+                    const sectionEl = document.createElement('section');
+                    sectionEl.className = 'subsection';
+
+                    const headerDiv = document.createElement('div');
+                    headerDiv.className = 'subsection-header';
+
+                    const nameInput = document.createElement('input');
+                    nameInput.type = 'text';
+                    nameInput.className = 'subsection-input';
+                    nameInput.value = subsection.name;
+                    nameInput.addEventListener('input', (e) =>
+                        updateSubsectionName(subsection.id, e.target.value)
+                    );
+                    nameInput.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') e.target.blur();
+                    });
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'delete-btn';
+                    deleteBtn.textContent = 'Delete Subsection';
+                    deleteBtn.addEventListener('click', () => deleteSubsection(subsection.id));
+
+                    headerDiv.appendChild(nameInput);
+                    headerDiv.appendChild(deleteBtn);
+                    sectionEl.appendChild(headerDiv);
+
+                    const objectivesContainer = document.createElement('div');
+                    objectivesContainer.className = 'objectives-container';
+
+                    subsection.objectives.forEach(objective => {
+                        const objDiv = document.createElement('div');
+                        objDiv.className = 'objective';
+
+                        const objHeader = document.createElement('div');
+                        objHeader.className = 'objective-header';
+
+                        const objTextarea = document.createElement('textarea');
+                        objTextarea.className = 'objective-textarea';
+                        objTextarea.value = objective.description;
+                        objTextarea.addEventListener('input', (e) => {
+                            updateObjectiveDescription(subsection.id, objective.id, e.target.value);
+                            e.target.style.height = 'auto';
+                            e.target.style.height = e.target.scrollHeight + 'px';
+                        });
+
+                        const deleteObjBtn = document.createElement('button');
+                        deleteObjBtn.className = 'delete-btn';
+                        deleteObjBtn.textContent = 'Delete Objective';
+                        deleteObjBtn.addEventListener('click', () =>
+                            deleteObjective(subsection.id, objective.id)
+                        );
+
+                        objHeader.appendChild(objTextarea);
+                        objHeader.appendChild(deleteObjBtn);
+                        objDiv.appendChild(objHeader);
+
+                        const milestonesContainer = document.createElement('div');
+                        milestonesContainer.className = 'milestones-container';
+
+                        objective.milestones.forEach(milestone => {
+                            const milestoneDiv = document.createElement('div');
+                            milestoneDiv.className = 'milestone-edit';
+
+                            const descInput = document.createElement('input');
+                            descInput.type = 'text';
+                            descInput.className = 'milestone-input';
+                            descInput.value = milestone.description;
+                            descInput.addEventListener('input', (e) =>
+                                updateMilestone(subsection.id, objective.id, milestone.id, 'description', e.target.value)
+                            );
+                            descInput.addEventListener('keypress', (e) => {
+                                if (e.key === 'Enter') e.target.blur();
+                            });
+
+                            const dateInput = document.createElement('input');
+                            dateInput.type = 'date';
+                            dateInput.className = 'milestone-date-input';
+                            dateInput.value = milestone.date;
+                            dateInput.addEventListener('input', (e) =>
+                                updateMilestone(subsection.id, objective.id, milestone.id, 'date', e.target.value)
+                            );
+
+                            const deleteMilestoneBtn = document.createElement('button');
+                            deleteMilestoneBtn.className = 'delete-btn';
+                            deleteMilestoneBtn.textContent = 'Delete';
+                            deleteMilestoneBtn.addEventListener('click', () =>
+                                deleteMilestone(subsection.id, objective.id, milestone.id)
+                            );
+
+                            milestoneDiv.appendChild(descInput);
+                            milestoneDiv.appendChild(dateInput);
+                            milestoneDiv.appendChild(deleteMilestoneBtn);
+                            milestonesContainer.appendChild(milestoneDiv);
+                        });
+
+                        const addMilestoneBtn = document.createElement('button');
+                        addMilestoneBtn.className = 'add-btn';
+                        addMilestoneBtn.textContent = 'Add Milestone';
+                        addMilestoneBtn.addEventListener('click', () =>
+                            addMilestone(subsection.id, objective.id)
+                        );
+                        milestonesContainer.appendChild(addMilestoneBtn);
+
+                        objDiv.appendChild(milestonesContainer);
+                        objectivesContainer.appendChild(objDiv);
+                    });
+
+                    const addObjBtn = document.createElement('button');
+                    addObjBtn.className = 'add-btn';
+                    addObjBtn.textContent = 'Add Objective';
+                    addObjBtn.addEventListener('click', () => addObjective(subsection.id));
+                    objectivesContainer.appendChild(addObjBtn);
+
+                    sectionEl.appendChild(objectivesContainer);
+                    fragment.appendChild(sectionEl);
+                });
+
+                const addSubsectionBtn = document.createElement('button');
+                addSubsectionBtn.className = 'add-btn';
+                addSubsectionBtn.textContent = 'Add Subsection';
+                addSubsectionBtn.addEventListener('click', addSubsection);
+                fragment.appendChild(addSubsectionBtn);
+
+                return fragment;
+            }
+
+            function render() {
+                const app = document.getElementById('app');
+                app.innerHTML = '';
+
+                const content = state.isEditMode ? renderEditMode() : renderViewMode();
+                app.appendChild(content);
+
+                // Auto-resize textareas in edit mode
+                if (state.isEditMode) {
+                    const textareas = app.querySelectorAll('textarea');
+                    textareas.forEach(textarea => {
+                        textarea.style.height = 'auto';
+                        textarea.style.height = textarea.scrollHeight + 'px';
+                    });
+                }
+            }
+
+            function init() {
+                state.data = loadData();
+                render();
+                document.getElementById('modeToggle').addEventListener('click', toggleMode);
+            }
+
+            return { init };
+        })();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            App.init();
+        });
+    </script>
+</body>
+</html>
